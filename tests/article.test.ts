@@ -156,7 +156,10 @@ describe("frontmatter", () => {
     ["keywords", ["one", 2], "keywords.1 must be text"],
     ["search", "words", "search must hold"],
   ])("%s: %p is refused", (field, value, message) => {
-    const found = problems("articles/a.md", page("a", "", { [field]: value }));
+    const found = problems(
+      "articles/a.md",
+      page("a", "Hi.\n", { [field]: value }),
+    );
     expect(found).toHaveLength(1);
     expect(found[0]).toContain(message);
   });
@@ -252,6 +255,18 @@ describe("links", () => {
     ).toContain("javascript:alert");
   });
 
+  test.each(["https:foo", "https://", "http://a b", "#"])(
+    "a link that can't be opened is an error: %s",
+    (url) => {
+      const source = page("a", `[a](<${url}>)\n`);
+      expect(problems("articles/a.md", source)).toEqual([
+        expect.stringMatching(
+          new RegExp(`^articles/a\\.md:${lineWith(source, "[a](")}: the link `),
+        ),
+      ]);
+    },
+  );
+
   test("a staff article can't link to another by file, only by full address", () => {
     const source = page("a", "[a](b.md)\n", { audience: "staff" });
     expect(problems("articles/a.md", source)).toEqual([
@@ -296,6 +311,103 @@ describe("the body", () => {
       problems("articles/a.md", page("a", "## The `{{ days }}` part\n")),
     ).toEqual([]);
   });
+});
+
+describe("a body the site couldn't show well", () => {
+  test("an empty body is an error", () => {
+    expect(problems("articles/a.md", page("a", " \n\n"))).toEqual([
+      "articles/a.md: the article has no text",
+    ]);
+  });
+
+  test("a # heading is an error: the title is the page's heading", () => {
+    const source = page("a", "# Top\n\nHi.\n");
+    expect(problems("articles/a.md", source)).toEqual([
+      `articles/a.md:${lineWith(source, "# Top")}: a # heading isn't allowed: title is the page's heading, and sections start with ##`,
+    ]);
+  });
+
+  test("two ## headings with the same address is an error", () => {
+    const source = page("a", "## Take one\n\n## Other\n\n## Take: one!\n");
+    expect(problems("articles/a.md", source)).toEqual([
+      `articles/a.md:${lineWith(source, "## Take: one!")}: the heading "Take: one!" has the same address, #take-one, as "Take one"`,
+    ]);
+  });
+
+  test("a callout of a kind the site doesn't have is an error", () => {
+    const good = ["NOTE", "TIP", "WARNING", "IMPORTANT"]
+      .map((kind) => `> [!${kind}]\n> **Title**\n>\n> Text.\n`)
+      .join("\n");
+    expect(
+      problems("articles/a.md", page("a", `${good}\n> A quote [!].\n`)),
+    ).toEqual([]);
+    for (const marker of ["[!CAUTION]", "[!note]", "[!NOTE] Text", "[!NOTE"]) {
+      const source = page("a", `Hi.\n\n> ${marker}\n> Text.\n`);
+      expect(problems("articles/a.md", source)).toEqual([
+        `articles/a.md:${lineWith(source, marker)}: a callout starts with a line that is only [!NOTE], [!TIP], [!WARNING] or [!IMPORTANT]`,
+      ]);
+    }
+  });
+});
+
+describe("figures that stand for a table", () => {
+  const table = "{{table.old_names}}";
+
+  test("alone between empty lines is fine", () => {
+    expect(
+      problems("articles/a.md", page("a", `Hi.\n\n${table}\n\nMore.\n`)),
+    ).toEqual([]);
+    expect(problems("articles/a.md", page("a", `${table}\n`))).toEqual([]);
+  });
+
+  test.each([
+    `See ${table}.`,
+    `- ${table}`,
+    `  ${table}`,
+    `> ${table}`,
+    `Above.\n${table}`,
+    `${table}\nBelow.`,
+  ])("anywhere else in the text is an error: %p", (text) => {
+    const source = page("a", `Hi.\n\n${text}\n`);
+    expect(problems("articles/a.md", source)).toEqual([
+      `articles/a.md:${lineWith(source, table)}: ${table} is a whole table: put it alone on a line, with an empty line before and after`,
+    ]);
+  });
+
+  test("in the frontmatter is an error", () => {
+    const source = page("a", "Hi.\n", { description: table });
+    expect(problems("articles/a.md", source)).toEqual([
+      `articles/a.md:${lineWith(source, table)}: description: ${table} is a whole table, so it can only stand in the text`,
+    ]);
+  });
+});
+
+test("a figure spelled with escapes in a heading, or in a search heading, is an error", () => {
+  expect(
+    problems("articles/a.md", page("a", "## The \\{{free.days}} days\n")),
+  ).toEqual([expect.stringContaining("a heading can't hold a figure")]);
+  const source = page("a", "## Free days\n", {
+    search: {
+      description: "D.",
+      keywords: [],
+      sections: [{ heading: "{{free.days}}", description: "D.", keywords: [] }],
+    },
+  });
+  expect(problems("articles/a.md", source)).toEqual([
+    `articles/a.md:${lineWith(source, "heading:")}: search.sections.0.heading: a heading can't hold a figure`,
+  ]);
+});
+
+test("an article too big for the site is an error", () => {
+  expect(problems("articles/a.md", page("a", "a ".repeat(500_000)))).toEqual([
+    "articles/a.md: the article is over 1 MB",
+  ]);
+});
+
+test("a lone carriage return is a line break too", () => {
+  expect(parseArticle("articles/a.md", page("a", "One.\rTwo.\n")).body).toBe(
+    "One.\nTwo.\n",
+  );
 });
 
 describe("anchor", () => {

@@ -23,7 +23,7 @@ export async function release(
   root: string,
   { config, env, dryRun, print }: ReleaseOptions,
 ): Promise<number> {
-  const secret = env[config.secretEnv];
+  const secret = env[config.secretEnv]?.trim();
   // Whatever a server or an error says, the secret stays out of the log.
   const redact = (text: string) =>
     secret ? text.replaceAll(secret, "***") : text;
