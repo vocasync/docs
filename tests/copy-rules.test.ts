@@ -33,7 +33,7 @@ test("copy rules run only when docs.config.ts turns them on", async () => {
 });
 
 test("a problem names the line, in the body and in the frontmatter", () => {
-  const source = page("a", "Fine.\n\nAlso fine,\nbut monthly.\n", {
+  const source = page("a", "Fine.\n\nFree, and\nrenewed monthly.\n", {
     description: "Free every month.",
   });
   expect(checkCopy([readArticle("articles/a.md", source)])).toEqual([
@@ -44,7 +44,7 @@ test("a problem names the line, in the body and in the frontmatter", () => {
     },
     {
       file: "articles/a.md",
-      line: lineWith(source, "but monthly"),
+      line: lineWith(source, "renewed monthly"),
       message: expect.stringContaining('"monthly"'),
     },
   ]);
@@ -53,9 +53,11 @@ test("a problem names the line, in the body and in the frontmatter", () => {
 describe("the free allowance is never called monthly", () => {
   test.each([
     "A monthly allowance.",
-    "15 minutes / month.",
+    "15 free minutes / month.",
     "Free every\nmonth.",
     "Free **per** month.",
+    "The allowance renews every month.",
+    "It resets monthly.",
   ])("%p", (text) => {
     expect(found(`${text}\n`)).toHaveLength(1);
   });
@@ -72,6 +74,8 @@ describe("no page says a top-up creates an invoice", () => {
     "Invoices are generated for each top-up.",
     "An invoice is automatically created.",
     "A top-up creates an invoice.",
+    "An invoice is created for each top-up, not a receipt.",
+    "You don't need to ask: Stripe creates an invoice.",
   ])("%p", (text) => {
     expect(found(`${text}\n`)).toHaveLength(1);
   });
@@ -87,6 +91,11 @@ describe("a literal count of voices, languages or formats is an error", () => {
     "In **99**\nlanguages.",
     "Choose from 45 AI voices.",
     "Choose from nine voices.",
+    "Choose from 9 voices.",
+    "Over 100+ voices.",
+    "Voices: 9.",
+    "Languages: 14 supported",
+    "The other 13 languages.",
     "15 supported languages.",
     "5 output formats.",
     "The 14-language subset.",
@@ -118,10 +127,19 @@ describe("a literal count of voices, languages or formats is an error", () => {
 
   test("English is never said to be counted once", () => {
     expect(found("English is counted once.\n")).toHaveLength(1);
+    expect(found("All languages, with English once.\n")).toHaveLength(1);
   });
 
   test("Korean is never said to be aligned", () => {
-    expect(found("Align speech in Japanese and Korean.\n")).toHaveLength(1);
+    for (const wrong of [
+      "Align speech in Japanese and Korean.",
+      "Chinese, Japanese, and Korean are aligned.",
+      "Alignment supports Chinese, Japanese, and Korean.",
+      "Alignment works in Korean, not just Japanese.",
+      "You don't need timings to align Korean.",
+    ]) {
+      expect(found(`${wrong}\n`)).toHaveLength(1);
+    }
     expect(
       found("Korean is billed at Standard. Alignment is separate.\n"),
     ).toEqual([]);
@@ -136,6 +154,8 @@ describe("retired offers", () => {
     "It costs £0.05 per 1,000 characters.",
     "It costs £0.05/1k.",
     '```json\n{ "refine": true }\n```',
+    "```sh\ncurl -d refine=true\n```",
+    "Send `refine` as well.",
   ])("%p is an error", (text) => {
     expect(found(`${text}\n`)).toHaveLength(1);
   });
@@ -154,6 +174,8 @@ describe("no old voice name in an example", () => {
     "```sh\nvocasync --voice onyx\n```",
     '```js\nconst VOICE = "nova"; // legacy name\n```',
     "Set the voice to `echo`.",
+    '```json\n{\n  "voices": [\n    "alloy"\n  ]\n}\n```',
+    "| Voice | Style |\n|---|---|\n| `nova` | Bright |",
   ])("%p is an error", (text) => {
     expect(found(`${text}\n`)).toHaveLength(1);
   });
@@ -169,12 +191,14 @@ describe("no old voice name in an example", () => {
 });
 
 describe('"coming soon"', () => {
-  test.each(["Coming soon.", "They aren’t live.", "It is not live yet."])(
-    "%p is an error",
-    (text) => {
-      expect(found(`${text}\n`)).toHaveLength(1);
-    },
-  );
+  test.each([
+    "Coming soon.",
+    "They aren’t live.",
+    "It is not live yet.",
+    "More workflows are on the way.",
+  ])("%p is an error", (text) => {
+    expect(found(`${text}\n`)).toHaveLength(1);
+  });
 
   test("the integrations page may say it", () => {
     expect(found("Coming soon.\n", { slug: "integrations" })).toEqual([]);
@@ -224,11 +248,68 @@ describe("billing and account", () => {
     "Everything is erased within a week.",
     "We delete it after a 7-day window.",
     "It is deleted {{limit.days}} days later.",
+    "Your account and projects are removed by 1 May.",
+    "Your files are erased in seven days.",
+    "Your account is deleted on {{date.erased}}.",
+    "Everything is deleted by the end of the week.",
   ])("the account page names no fixed deletion day: %p", (text) => {
     expect(onAccount(`${account}\n${text}\n`)).toHaveLength(1);
   });
 
   test("a page that doesn't exist yet isn't missed", () => {
     expect(checkCopy([])).toEqual([]);
+  });
+});
+
+// A rule that refuses a true sentence leaves its writer no way out.
+describe("true, ordinary sentences are fine", () => {
+  test.each([
+    "Alignment doesn't support Korean.",
+    "Korean isn’t available for alignment.",
+    "Alignment isn't available in Chinese, Thai, and Korean.",
+    "Korean is billed at Standard, and alignment is separate.",
+    "Alignment covers Japanese, but not Korean.",
+    "A top-up never creates an invoice.",
+    "No invoices are created.",
+    "Upload a 10 MB voice file.",
+    "Record a 30 second voice sample.",
+    "Record 30 seconds of voices.",
+    "Split into 3 parts by voice.",
+    "Compare 2 voices side by side, or one text in 3 languages.",
+    "In 2026 voices were renamed.",
+    "Send 1,000 characters in both languages.",
+    "| Formats | 44100 Hz |\n|---|---|\n| Formats | 44.1 kHz |",
+    "In step 12 choose languages.",
+    "Publish a monthly podcast from one script.",
+    "Feel free to publish a monthly podcast.",
+    "You can refine the transcript before aligning it.",
+    "```sh\n# refine the transcript first\n```",
+    "Write it in English once, then translate it.",
+    "Use `echo` to print the key.",
+    "Use `echo` to print the key. Then choose a voice.",
+    '```css\n.player { color: "coral" }\n```',
+    '```js\nplay({ voice: "slate", color: "coral" })\n```',
+    "Changes aren't live until you publish.",
+    "Your edits are not live yet.",
+    "There is no Premium tier.",
+  ])("%p", (text) => {
+    expect(found(`${text}\n`)).toEqual([]);
+  });
+
+  test.each([
+    "Projects you removed by mistake can be restored.",
+    "Files deleted in Studio go to Recently deleted.",
+    "Documents in Recently deleted are removed after 30 days.",
+    "You can delete 3 projects at once.",
+    "Delete it in Settings.",
+    "You don't need an invoice number.",
+  ])("on the account page: %p", (text) => {
+    const file = readArticle(
+      "articles/account.md",
+      page("account", `${text}\n`),
+    );
+    expect(checkCopy([file]).filter(({ line }) => line !== undefined)).toEqual(
+      [],
+    );
   });
 });
