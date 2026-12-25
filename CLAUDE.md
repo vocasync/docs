@@ -24,7 +24,7 @@ Run the first four before every commit.
 - `articles/`: the pages. `categories.json`: the menu's categories, in order.
 - `docs.config.ts`: the audience, where a release goes, and whether the copy rules run. The scripts hold nothing that is particular to this set of articles.
 - `scripts/article.ts` reads one file, `bundle.ts` checks the files together, `check.ts` adds figures, copy rules and the tag, `release.ts` sends the set.
-- `scripts/copy-rules.ts`: wordings that must not come back.
+- `scripts/copy-rules.ts`: wordings that must not come back. `copy-exceptions.json`: true sentences they would refuse.
 
 ## Rules
 

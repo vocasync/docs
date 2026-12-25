@@ -22,6 +22,7 @@ export const ROOT = join(import.meta.dir, "..");
 
 /** What the site takes in one release. */
 const MAX_RELEASE_BYTES = 2 * 1024 * 1024;
+const MAX_ARTICLES = 500;
 
 const DOCS = new URL(DOCS_URL);
 
@@ -69,6 +70,12 @@ export function loadArticles(root: string, config: DocsConfig): ArticleSet {
       ...checkPlace(file, files, categories, config),
       ...checkLinks(file, files),
     );
+  }
+  if (files.length > MAX_ARTICLES) {
+    problems.push({
+      file: "articles/",
+      message: `there are ${files.length} articles, over the limit of ${MAX_ARTICLES}`,
+    });
   }
   const sent: DocsRelease = {
     version: "0.0.0",

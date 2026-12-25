@@ -58,7 +58,7 @@ Every field that isn't marked optional is needed, and no other fields are allowe
 
 - **Terms.** A paragraph that is only bold is a term, and the next paragraph explains it.
 - **Cards on the overview.** In `articles/index.md`, a list whose items are `[Title](file.md): description` is shown as cards.
-- **No HTML and no images.** Tags are fine inside code.
+- **No HTML, images or footnotes.** Tags are fine inside code.
 
 ## Figures
 
@@ -68,6 +68,7 @@ A figure is a name in double braces, such as `{{area.name}}`: lower case letters
 - A figure can be in the text, in code, and in titles, descriptions and keywords, but not in a heading, because the heading's address would change with the value.
 - In the details at the top of the file, put quotes around a value that starts with a figure: `title: "{{area.name}} languages"`.
 - A figure whose name starts with `table.` stands for a whole table. Put it alone on its line, not indented, with an empty line before and after it. It can't be in a paragraph, a list item, a callout or the details at the top of the file.
+- In a table, a cell that starts with bold shows the rest of its text on a smaller second line. Don't put a dash or a colon between them.
 - `{{ area.name }}` and `{{Area.name}}` aren't figures. The check warns about them outside code, because the site shows them as they are.
 
 The names and their current values are at [hooks.vocasync.io/docs/figures](https://hooks.vocasync.io/docs/figures).
