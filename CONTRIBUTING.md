@@ -82,7 +82,9 @@ bun run typecheck
 bun run test
 ```
 
-`bun run check` checks the format, the links and the figures. It also refuses some wordings that were wrong before: [`scripts/copy-rules.ts`](scripts/copy-rules.ts) says which and why. If it refuses a sentence that is true, change the rule, not the sentence, and add the sentence to the rule's tests. If the list of figures can't be read, the check warns and carries on, and the release checks them.
+`bun run check` checks the format, the links and the figures. It also refuses some wordings that were wrong before: [`scripts/copy-rules.ts`](scripts/copy-rules.ts) says which and why. If the list of figures can't be read, the check warns and carries on, and the release checks them.
+
+The wording rules are strict, so one can refuse a sentence that is true. Change the sentence if you can; otherwise add it to [`copy-exceptions.json`](copy-exceptions.json) with its article and a short reason, copying the entry the check prints. An exception holds for that whole sentence, table row or line of code in that article only, and one that is no longer needed is an error.
 
 ## Release
 
