@@ -58,13 +58,25 @@ describe("bundle", () => {
 
   test("a set too big for the site is an error", () => {
     const articles = Object.fromEntries(
-      ["a", "b", "c"].map((slug, i) => [
+      ["a", "b", "c", "d", "e"].map((slug, i) => [
         `${slug}.md`,
-        page(slug, `${"a".repeat(99)}\n`.repeat(8_000), { order: i }),
+        page(slug, `${"a".repeat(99)}\n`.repeat(4_500), { order: i }),
       ]),
     );
     expect(problems(repo(articles))).toEqual([
       "articles/: the articles are over 2 MiB together",
+    ]);
+  });
+
+  test("more articles than the site takes is an error", () => {
+    const articles = Object.fromEntries(
+      Array.from({ length: 501 }, (_, i) => [
+        `a${i}.md`,
+        page(`a${i}`, "Text.\n", { order: i }),
+      ]),
+    );
+    expect(problems(repo(articles))).toEqual([
+      "articles/: there are 501 articles, over the limit of 500",
     ]);
   });
 

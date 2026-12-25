@@ -297,6 +297,18 @@ describe("the body", () => {
     ]);
   });
 
+  test.each([
+    ["Title\n---\n\nText.\n", "write the heading as ## on one line"],
+    ["Text[^1].\n\n[^1]: Note.\n", "footnotes aren't shown on the site"],
+    ["See [](https://example.com).\n", "the link has no text"],
+  ])("what the site can't show is an error: %j", (body, message) => {
+    const source = page("a", `Intro.\n\n${body}`);
+    const found = problems("articles/a.md", source);
+    expect(found[0]).toStartWith(
+      `articles/a.md:${lineWith(source, body.split("\n")[0] ?? "")}: ${message}`,
+    );
+  });
+
   test("an image is an error", () => {
     expect(
       problems("articles/a.md", page("a", "![a](https://example.com/a.png)\n")),
@@ -399,10 +411,28 @@ test("a figure spelled with escapes in a heading, or in a search heading, is an 
 });
 
 test("an article too big for the site is an error", () => {
-  expect(problems("articles/a.md", page("a", "a ".repeat(500_000)))).toEqual([
-    "articles/a.md: the article is over 1 MB",
+  const body = `${"a".repeat(99)}\n`.repeat(5_000);
+  expect(problems("articles/a.md", page("a", body))).toEqual([
+    "articles/a.md: the article is over 500 KB",
   ]);
 });
+
+test.each(["{{a.b}}. Then", "{{a.b}})", "> - {{a.b}}. Then", "1. {{a.b}}. x"])(
+  "a figure that would start a numbered list is an error: %s",
+  (line) => {
+    const source = page("a", `Intro.\n\n${line}\n`);
+    expect(problems("articles/a.md", source)).toEqual([
+      `articles/a.md:${lineWith(source, line)}: {{a.b}} starts the line and a . or ) follows it, which makes a numbered list: put a word before it`,
+    ]);
+  },
+);
+
+test.each(["{{a.b}} days. Then", "Every {{a.b}}. Then", "{{a.b}}.5 days"])(
+  "a figure anywhere else on a line is fine: %s",
+  (line) => {
+    expect(problems("articles/a.md", page("a", `${line}\n`))).toEqual([]);
+  },
+);
 
 test("a lone carriage return is a line break too", () => {
   expect(parseArticle("articles/a.md", page("a", "One.\rTwo.\n")).body).toBe(

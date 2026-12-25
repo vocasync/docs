@@ -93,6 +93,10 @@ export const DOCS_URL = "https://vocasync.io/docs";
 /** A value the site fills in, e.g. `{{free.synthesis_chars}}`. */
 export const FIGURE = /\{\{([a-z0-9_]+(?:\.[a-z0-9_]+)+)\}\}/g;
 
+/** A figure that opens its line, or its quote or list item, before `. ` or `) `. */
+const LIST_FIGURE =
+  /^(?:\s|>|[-*+]\s|\d+[.)]\s)*(\{\{[a-z0-9_.]+\}\})[.)](?:\s|$)/;
+
 /** Double braces around something that was probably meant as a figure. */
 const NEARLY_FIGURE = /\{\{\s*[\w.-]+\s*\}\}/g;
 
@@ -100,7 +104,7 @@ const NEARLY_FIGURE = /\{\{\s*[\w.-]+\s*\}\}/g;
 const CALLOUT = /^\[!(NOTE|TIP|WARNING|IMPORTANT)\][ \t]*$/;
 
 /** What the site can store for one article, as JSON. */
-const MAX_ARTICLE_BYTES = 1_000_000;
+const MAX_ARTICLE_BYTES = 500_000;
 
 const SLUG = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/;
 
@@ -217,7 +221,7 @@ export function readArticle(path: string, source: string): ArticleFile {
   );
 
   if (body.trim() === "") report("the article has no text");
-  checkTables(body, bodyLine, fields, report);
+  checkFigurePlaces(body, bodyLine, fields, report);
   visit(markdown.tree, "text", (node) => {
     warn(node.value, bodyLine + (node.position?.start.line ?? 1) - 1);
   });
@@ -240,7 +244,7 @@ export function readArticle(path: string, source: string): ArticleFile {
 
   const article = { ...details, slug, body: markdown.body };
   if (bytesOf(article) > MAX_ARTICLE_BYTES) {
-    report("the article is over 1 MB");
+    report("the article is over 500 KB");
   }
 
   problems.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
@@ -259,8 +263,11 @@ export function readArticle(path: string, source: string): ArticleFile {
   };
 }
 
-/** A figure that is a table must be alone between empty lines of the body. */
-function checkTables(
+/**
+ * A figure that is a table must be alone between empty lines of the body, and
+ * one that is a number must not turn its line into a numbered list.
+ */
+function checkFigurePlaces(
   body: string,
   bodyLine: number,
   fields: Field[],
@@ -282,6 +289,13 @@ function checkTables(
       if (alone && empty(index - 1) && empty(index + 1)) continue;
       report(
         `{{${figure}}} is a whole table: put it alone on a line, with an empty line before and after`,
+        bodyLine + index,
+      );
+    }
+    const [, first] = LIST_FIGURE.exec(text) ?? [];
+    if (first) {
+      report(
+        `${first} starts the line and a . or ) follows it, which makes a numbered list: put a word before it`,
         bodyLine + index,
       );
     }
@@ -552,7 +566,14 @@ function readBody(
       case "imageReference":
         report("images aren't shown on the site: remove this one", start);
         break;
+      case "footnoteDefinition":
+      case "footnoteReference":
+        report("footnotes aren't shown on the site: remove this one", start);
+        break;
       case "heading": {
+        if (!body.startsWith("#", start)) {
+          report("write the heading as ## on one line, not underlined", start);
+        }
         const text = plainText(node);
         const id = anchor(text);
         if (node.depth === 1) {
@@ -591,6 +612,9 @@ function readBody(
       }
       case "link":
       case "definition": {
+        if (node.type === "link" && plainText(node).trim() === "") {
+          report("the link has no text", start);
+        }
         const url = resolveLink(node, file, audience, (message) =>
           report(message, start),
         );
