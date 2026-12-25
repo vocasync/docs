@@ -1,0 +1,97 @@
+# Publishes the articles to the site from a v* tag. A push to main publishes
+# nothing.
+# Started by:
+#   - pushing a v* tag that equals package.json's version;
+#   - a manual run at a tag, to try a release again:
+#     gh workflow run release.yml --ref vX.Y.Z
+# The site takes the whole set or refuses it, so a failed run leaves the pages
+# as they were. Running a release again is safe: the site accepts its current
+# version again and refuses a lower one. To go back, release the old text as a
+# new version.
+# Secret: DOCS_RELEASE_SECRET, only in the `docs-production` environment, which
+# admits v* tags alone.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, and a running one is never cancelled. A run that isn't
+# at a tag fails its check, and has a group of its own so that it can't replace
+# a waiting release.
+concurrency:
+  group: ${{ github.ref_type == 'tag' && 'release' || format('release-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: The run is at a tag
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          if [ "$REF_TYPE" != tag ]; then
+            echo "::error::a release runs only at a v* tag; $REF_NAME is a $REF_TYPE"
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        run: bun run test
+
+      - name: Check the articles, and the tag against package.json
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: bun run check --tag "$REF_NAME"
+
+  release:
+    needs: check
+    environment: docs-production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+          # This job holds a secret, so it uses nothing another run has cached.
+          no-cache: true
+
+      - name: Install
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Release
+        env:
+          DOCS_RELEASE_SECRET: ${{ secrets.DOCS_RELEASE_SECRET }}
+        run: bun run release
