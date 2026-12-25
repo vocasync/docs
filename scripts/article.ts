@@ -74,7 +74,11 @@ export type ArticleFile = {
   /** Complete only when `problems` is empty. */
   article: DocsArticle;
   problems: Problem[];
+  /** What looks like a mistake, but may be meant. */
+  warnings: Problem[];
   fields: Field[];
+  /** The line of the file `order` is on. */
+  orderLine?: number;
   /** The body as written, before its links were made absolute. */
   source: string;
   /** The line of the file the body starts on. */
@@ -88,6 +92,15 @@ export const DOCS_URL = "https://vocasync.io/docs";
 
 /** A value the site fills in, e.g. `{{free.synthesis_chars}}`. */
 export const FIGURE = /\{\{([a-z0-9_]+(?:\.[a-z0-9_]+)+)\}\}/g;
+
+/** Double braces around something that was probably meant as a figure. */
+const NEARLY_FIGURE = /\{\{\s*[\w.-]+\s*\}\}/g;
+
+/** The callouts the site has; the marker is alone on its line. */
+const CALLOUT = /^\[!(NOTE|TIP|WARNING|IMPORTANT)\][ \t]*$/;
+
+/** What the site can store for one article, as JSON. */
+const MAX_ARTICLE_BYTES = 1_000_000;
 
 const SLUG = /^[a-z0-9-]+(\/[a-z0-9-]+)*$/;
 
@@ -119,6 +132,21 @@ export function formatProblem({ file, line, message }: Problem): string {
   return `${file}${line === undefined ? "" : `:${line}`}: ${message}`;
 }
 
+/** The size of a value once it is sent. */
+export function bytesOf(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value));
+}
+
+/** The names of the figures in a text, in order. */
+export function figuresIn(text: string): string[] {
+  return [...text.matchAll(FIGURE)].map(([, name = ""]) => name);
+}
+
+/** A `table.*` figure stands for a whole table, not for a piece of text. */
+function isTable(figure: string): boolean {
+  return figure.startsWith("table.");
+}
+
 /** Thrown with every problem found, one string each. */
 export class ArticleError extends Error {
   readonly problems: string[];
@@ -143,10 +171,20 @@ export function readArticle(path: string, source: string): ArticleFile {
   const file = repoPath(path);
   const slug = slugOf(file);
   const problems: Problem[] = [];
+  const warnings: Problem[] = [];
   const report = (message: string, line?: number) =>
     problems.push({ file, line, message });
+  const warn = (text: string, line: number) => {
+    for (const [index, one] of text.split("\n").entries()) {
+      for (const [name] of one.matchAll(NEARLY_FIGURE)) {
+        if (figuresIn(name).length > 0) continue;
+        const message = `${name} isn't written as a figure, so the site shows it as it is`;
+        warnings.push({ file, line: line + index, message });
+      }
+    }
+  };
 
-  const text = source.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
+  const text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const front = /^---[ \t]*\n([\s\S]*?\n)---[ \t]*(?:\n|$)/.exec(text);
   const rest = text.slice(front?.[0].length ?? 0);
   // The body starts at its first line with something on it.
@@ -161,12 +199,14 @@ export function readArticle(path: string, source: string): ArticleFile {
   }
 
   const fields: Field[] = [];
-  let details = {} as Omit<DocsArticle, "body">;
+  let details = {} as Details;
+  let orderLine: number | undefined;
   if (front?.[1] === undefined) {
     report("the file must start with frontmatter between two --- lines", 1);
   } else {
-    details = readFrontmatter(front[1], slug, fields, report);
+    ({ details, orderLine } = readFrontmatter(front[1], slug, fields, report));
   }
+  for (const field of fields) warn(field.text, field.line);
 
   const markdown = readBody(
     body,
@@ -176,11 +216,21 @@ export function readArticle(path: string, source: string): ArticleFile {
     bodyLine,
   );
 
+  if (body.trim() === "") report("the article has no text");
+  checkTables(body, bodyLine, fields, report);
+  visit(markdown.tree, "text", (node) => {
+    warn(node.value, bodyLine + (node.position?.start.line ?? 1) - 1);
+  });
+
   const sections = new Set(
     markdown.headings.filter((h) => h.depth === 2).map((h) => h.anchor),
   );
   for (const { name, text: heading, line } of fields) {
     if (!/^search\.sections\.\d+\.heading$/.test(name)) continue;
+    if (figuresIn(heading).length > 0) {
+      report(`${name}: a heading can't hold a figure`, line);
+      continue;
+    }
     if (sections.has(anchor(heading))) continue;
     report(
       `search.sections names "${heading}", which isn't a ## heading in the page`,
@@ -188,18 +238,54 @@ export function readArticle(path: string, source: string): ArticleFile {
     );
   }
 
+  const article = { ...details, slug, body: markdown.body };
+  if (bytesOf(article) > MAX_ARTICLE_BYTES) {
+    report("the article is over 1 MB");
+  }
+
   problems.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
   return {
     file,
-    article: { ...details, slug, body: markdown.body },
+    article,
     problems,
+    warnings,
     fields,
+    orderLine,
     source: body,
     bodyLine,
     tree: markdown.tree,
     headings: markdown.headings,
     links: markdown.links,
   };
+}
+
+/** A figure that is a table must be alone between empty lines of the body. */
+function checkTables(
+  body: string,
+  bodyLine: number,
+  fields: Field[],
+  report: (message: string, line?: number) => void,
+): void {
+  for (const { name, text, line } of fields) {
+    for (const figure of figuresIn(text).filter(isTable)) {
+      report(
+        `${name}: {{${figure}}} is a whole table, so it can only stand in the text`,
+        line,
+      );
+    }
+  }
+  const lines = body.split("\n");
+  const empty = (index: number) => (lines[index] ?? "").trim() === "";
+  for (const [index, text] of lines.entries()) {
+    for (const figure of figuresIn(text).filter(isTable)) {
+      const alone = text === `{{${figure}}}`;
+      if (alone && empty(index - 1) && empty(index + 1)) continue;
+      report(
+        `{{${figure}}} is a whole table: put it alone on a line, with an empty line before and after`,
+        bodyLine + index,
+      );
+    }
+  }
 }
 
 /** `articles/...` from a relative or an absolute path. */
@@ -220,14 +306,16 @@ function lineAt(text: string, offset: number): number {
   return text.slice(0, offset).split("\n").length;
 }
 
+type Details = Omit<DocsArticle, "body">;
+
 /** Reads the frontmatter, reporting problems with their line in the file. */
 function readFrontmatter(
   yaml: string,
   slug: string,
   fields: Field[],
   report: (message: string, line?: number) => void,
-): Omit<DocsArticle, "body"> {
-  const empty = {} as Omit<DocsArticle, "body">;
+): { details: Details; orderLine?: number } {
+  const empty = { details: {} as Details };
   const lines = new LineCounter();
   const document = parseDocument(yaml, {
     lineCounter: lines,
@@ -384,7 +472,7 @@ function readFrontmatter(
     }
   }
 
-  return {
+  const details: Details = {
     slug,
     title,
     ...(navTitle === undefined ? {} : { navTitle }),
@@ -397,6 +485,7 @@ function readFrontmatter(
     keywords,
     search,
   };
+  return { details, orderLine: order?.line };
 }
 
 /** A real day written `YYYY-MM-DD`. */
@@ -465,10 +554,36 @@ function readBody(
         break;
       case "heading": {
         const text = plainText(node);
-        headings.push({ text, anchor: anchor(text), depth: node.depth, line });
-        if (body.slice(start, end).search(FIGURE) >= 0) {
+        const id = anchor(text);
+        if (node.depth === 1) {
+          report(
+            "a # heading isn't allowed: title is the page's heading, and sections start with ##",
+            start,
+          );
+        }
+        const same = headings.find((h) => h.depth === 2 && h.anchor === id);
+        if (node.depth === 2 && same) {
+          report(
+            `the heading "${text}" has the same address, #${id}, as "${same.text}"`,
+            start,
+          );
+        }
+        headings.push({ text, anchor: id, depth: node.depth, line });
+        // Both as written and as read: an escape can hide one from either.
+        if (figuresIn(`${body.slice(start, end)}\n${text}`).length > 0) {
           report(
             "a heading can't hold a figure: its address would change with the value",
+            start,
+          );
+        }
+        break;
+      }
+      case "blockquote": {
+        const from = node.children[0]?.position?.start.offset ?? start;
+        const first = body.slice(from).split("\n")[0] ?? "";
+        if (first.startsWith("[!") && !CALLOUT.test(first)) {
+          report(
+            "a callout starts with a line that is only [!NOTE], [!TIP], [!WARNING] or [!IMPORTANT]",
             start,
           );
         }
@@ -502,7 +617,16 @@ function resolveLink(
   audience: DocsArticle["audience"] | undefined,
   report: (message: string) => void,
 ): string | undefined {
-  if (url.startsWith("#") || /^(https?|mailto):/i.test(url)) return url;
+  if (url === "#") {
+    report("the link # names no section");
+    return undefined;
+  }
+  if (url.startsWith("#") || /^mailto:/i.test(url)) return url;
+  if (/^https?:/i.test(url)) {
+    if (/^https?:\/\//i.test(url) && URL.canParse(url)) return url;
+    report(`the link ${url} isn't a full address`);
+    return undefined;
+  }
   const [path = "", ...section] = url.split("#");
   if (/^[a-z][a-z0-9+.-]*:/i.test(url) || !/^[^/?][^?]*\.md$/.test(path)) {
     report(

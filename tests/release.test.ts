@@ -184,6 +184,19 @@ test.each([
   expect(received).toHaveLength(1);
 });
 
+test("spaces and line breaks around the secret aren't part of it", async () => {
+  answer = () => new Response(`no ${SECRET}.`, { status: 401 });
+  const { output } = await run(repo({ "a.md": page("a") }), {
+    env: { TEST_RELEASE_SECRET: ` ${SECRET}\n`, DOCS_RELEASE_URL: url },
+  });
+  expect(received[0]?.secret).toBe(SECRET);
+  expect(output).not.toContain(SECRET);
+  const blank = await run(repo({ "a.md": page("a") }), {
+    env: { TEST_RELEASE_SECRET: " \n", DOCS_RELEASE_URL: url },
+  });
+  expect(blank.output).toContain("TEST_RELEASE_SECRET isn't set");
+});
+
 test("a long answer is cut without leaving part of the secret", async () => {
   answer = () => new Response(`${"x".repeat(190)}${SECRET}`, { status: 500 });
   const { output } = await run(repo({ "a.md": page("a") }));

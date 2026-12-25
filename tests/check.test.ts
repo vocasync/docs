@@ -75,6 +75,24 @@ describe("figures", () => {
   });
 });
 
+test("a name in braces that the site won't fill in is a warning, outside code", async () => {
+  const source = page(
+    "a",
+    "Every {{ free.days }} days.\n\nOr **{{Free.days}}**, `{{ free.days }}`, {{ color: 'red' }}.\n\n```\n{{ free.days }}\n```\n",
+    { description: "All {{free}} days." },
+  );
+  const { errors, warnings } = await check(
+    repo({ "a.md": source }),
+    publicConfig,
+  );
+  expect(errors).toEqual([]);
+  expect(warnings).toEqual([
+    `articles/a.md:${lineWith(source, "{{free}}")}: {{free}} isn't written as a figure, so the site shows it as it is`,
+    `articles/a.md:${lineWith(source, "Every {{")}: {{ free.days }} isn't written as a figure, so the site shows it as it is`,
+    `articles/a.md:${lineWith(source, "{{Free.days}}")}: {{Free.days}} isn't written as a figure, so the site shows it as it is`,
+  ]);
+});
+
 describe("check", () => {
   test("passes on an empty set", async () => {
     expect(await check(repo({}), publicConfig)).toEqual({

@@ -8,7 +8,7 @@ import { config as repoConfig } from "../docs.config";
 import {
   type ArticleFile,
   type DocsConfig,
-  FIGURE,
+  figuresIn,
   formatProblem,
   type Problem,
 } from "./article";
@@ -31,7 +31,7 @@ export async function check(
 ): Promise<CheckResult> {
   const { files, problems } = loadArticles(root, config);
   const errors = problems.map(formatProblem);
-  const warnings: string[] = [];
+  const warnings = files.flatMap((file) => file.warnings.map(formatProblem));
 
   try {
     const version = readVersion(root);
@@ -63,7 +63,7 @@ async function checkFigures(
   files: ArticleFile[],
   server: string,
 ): Promise<{ errors: Problem[]; warning?: string }> {
-  const uses = files.flatMap(figuresIn);
+  const uses = files.flatMap(figuresOf);
   if (uses.length === 0) return { errors: [] };
 
   let known: Set<string>;
@@ -87,10 +87,10 @@ async function checkFigures(
   };
 }
 
-function figuresIn({ file, fields, source, bodyLine }: ArticleFile) {
+function figuresOf({ file, fields, source, bodyLine }: ArticleFile) {
   const uses: { name: string; file: string; line: number }[] = [];
   const read = (text: string, line: number) => {
-    for (const [, name = ""] of text.matchAll(FIGURE)) {
+    for (const name of figuresIn(text)) {
       uses.push({ name, file, line });
     }
   };
