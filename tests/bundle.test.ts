@@ -60,7 +60,7 @@ describe("bundle", () => {
     const articles = Object.fromEntries(
       ["a", "b", "c"].map((slug, i) => [
         `${slug}.md`,
-        page(slug, "a ".repeat(400_000), { order: i }),
+        page(slug, `${"a".repeat(99)}\n`.repeat(8_000), { order: i }),
       ]),
     );
     expect(problems(repo(articles))).toEqual([
