@@ -1,0 +1,2 @@
+# docs
+VocaSync public documentation
