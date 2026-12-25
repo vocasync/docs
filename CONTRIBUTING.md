@@ -29,7 +29,7 @@ search:
 | Field | Meaning |
 |---|---|
 | `title` | The page's heading. |
-| `slug` | The file's path without `articles/` and `.md`; `""` for the overview. Lower case letters, digits and hyphens. |
+| `slug` | The file's path without `articles/` and `.md`; `""` for the overview. Lower case letters, digits and hyphens. `staff`, and anything under `staff/`, is kept for other use. |
 | `category` | A name from [`categories.json`](categories.json), which lists them in the menu's order. `""` for pages above the first category. |
 | `order` | A whole number: the page's place in its category. No two pages in a category share one. |
 | `audience` | `public`. |
@@ -43,11 +43,11 @@ Every field that isn't marked optional is needed, and no other fields are allowe
 
 ## The text
 
-- **Sections.** The text before the first `##` is the introduction. Each `##` section is shown as a card.
+- **Sections.** The text before the first `##` is the introduction. Each `##` section is shown as a card. Don't use a `#` heading: `title` is the page's heading. No two `##` headings may have the same address (see links to a section, below).
 - **Links to another article** are links to its file, with a section if you want one: `[the free tier](../billing.md#the-free-tier)`. They work on GitHub, and the release turns them into addresses on the site.
-- **Links to the rest of the site** are full addresses: `https://vocasync.io/pricing`.
+- **Links to the rest of the site** are full addresses: `https://vocasync.io/pricing`. A full address of a docs page is checked like a link to its file.
 - **Links to a section** use the heading in lower case, with a hyphen for everything that isn't a letter from a to z or a digit: "Charges & refunds" is `#charges-refunds`. Only `##` and `###` headings can be linked to.
-- **Callouts** are GitHub's alerts: `[!NOTE]`, `[!TIP]`, `[!WARNING]`, and `[!IMPORTANT]` for general information. A first paragraph that is only bold is the callout's title:
+- **Callouts** are GitHub's alerts: `[!NOTE]`, `[!TIP]`, `[!WARNING]`, and `[!IMPORTANT]` for general information. Write the marker in capitals, alone on the first line; there are no other kinds. A first paragraph that is only bold is the callout's title:
 
   ```md
   > [!TIP]
@@ -67,7 +67,8 @@ A figure is a name in double braces, such as `{{area.name}}`: lower case letters
 - Use a figure for every price, limit and count that has one, never the number.
 - A figure can be in the text, in code, and in titles, descriptions and keywords, but not in a heading, because the heading's address would change with the value.
 - In the details at the top of the file, put quotes around a value that starts with a figure: `title: "{{area.name}} languages"`.
-- A figure alone on a line can stand for a whole table.
+- A figure whose name starts with `table.` stands for a whole table. Put it alone on its line, not indented, with an empty line before and after it. It can't be in a paragraph, a list item, a callout or the details at the top of the file.
+- `{{ area.name }}` and `{{Area.name}}` aren't figures. The check warns about them outside code, because the site shows them as they are.
 
 The names and their current values are at [hooks.vocasync.io/docs/figures](https://hooks.vocasync.io/docs/figures).
 
@@ -81,13 +82,13 @@ bun run typecheck
 bun run test
 ```
 
-`bun run check` checks the format, the links and the figures. It also refuses some wordings that were wrong before: [`scripts/copy-rules.ts`](scripts/copy-rules.ts) says which and why. If the list of figures can't be read, the check warns and carries on, and the release checks them.
+`bun run check` checks the format, the links and the figures. It also refuses some wordings that were wrong before: [`scripts/copy-rules.ts`](scripts/copy-rules.ts) says which and why. If it refuses a sentence that is true, change the rule, not the sentence, and add the sentence to the rule's tests. If the list of figures can't be read, the check warns and carries on, and the release checks them.
 
 ## Release
 
 A release publishes every article at once. Merging to `main` publishes nothing.
 
-1. Raise `version` in `package.json` in a commit of its own, `chore: bump to X.Y.Z`. A version is three numbers, and it must be higher than the last one released.
+1. Raise `version` in `package.json` in a commit of its own, `chore: bump to X.Y.Z`. A version is three numbers without leading zeros, and it must be higher than the last one released.
 2. Tag that commit and push the tag:
 
    ```sh
