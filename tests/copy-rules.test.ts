@@ -237,7 +237,7 @@ describe("billing and account", () => {
   const account = `Give a receipt or payment reference.
 
 - **7 days to change your mind.** Your account closes straight away, and your API keys stop working. Deletion starts after 7 days. To cancel, sign in and choose Cancel deletion before then.
-- **Unfinished work.** Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn’t restart them. Money reserved for unfinished workflows goes back to your balance when you ask, and is given up with it: to get it back, ask us for a refund before you delete.
+- **Unfinished work.** Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn’t restart them. Money reserved for unfinished workflows goes back to your balance when you ask to delete, so it's part of the balance you give up. To keep it, ask us for a refund before you ask to delete.
 `;
   const onAccount = (body: string) => found(body, { slug: "account" });
 

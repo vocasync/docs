@@ -153,7 +153,7 @@ const REQUIRED: { slug: string; what: string; words: string | RegExp }[] = [
     slug: "account",
     what: "what the deletion request stops",
     words:
-      "Unfinished work. Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn't restart them. Money reserved for unfinished workflows goes back to your balance when you ask, and is given up with it: to get it back, ask us for a refund before you delete.",
+      "Unfinished work. Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn't restart them. Money reserved for unfinished workflows goes back to your balance when you ask to delete, so it's part of the balance you give up. To keep it, ask us for a refund before you ask to delete.",
   },
 ];
 

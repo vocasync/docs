@@ -4,7 +4,7 @@ slug: subtitle-base
 category: API workflows
 order: 20
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Transcription → alignment in one VocaSync bundle — frame-accurate timed cues in the source language, with no translation stage.
 keywords: [subtitle base, timed cues, forced alignment, source language subtitles]
 navTitle: Subtitle Base
@@ -53,4 +53,4 @@ One upfront charge of {{price.subtitle_base_pounds}} per minute of source audio,
 
 ## Languages
 
-Source languages are limited to those the aligner supports, because both stages have to handle them. See [Forced alignment](alignment.md) for the current list.
+Source languages are limited to those the aligner supports, because both stages have to handle them. The [features page](https://vocasync.io/features) lists them, and [Forced alignment](alignment.md) has the details.

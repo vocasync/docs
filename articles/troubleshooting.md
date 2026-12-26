@@ -4,7 +4,7 @@ slug: troubleshooting
 category: Reference
 order: 20
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Fixes for the problems VocaSync users hit most — failed jobs, language mismatches, low balance, and webhook delivery.
 keywords: [troubleshooting, failed job, language mismatch, low balance, webhook delivery]
 search:
@@ -40,7 +40,7 @@ Work done in Studio (a transcription, alignment, translation or export of a docu
 
 ## Language mismatch
 
-Alignment and transcription are language-specific. If a job fails or the output looks wrong, confirm the language you selected matches the spoken audio. For transcription, try setting the language explicitly instead of relying on auto-detect, and check that the content is one of the [supported alignment languages](alignment.md).
+Alignment and transcription are language-specific. If a job fails or the output looks wrong, confirm the language you selected matches the spoken audio. For transcription, try setting the language explicitly instead of relying on auto-detect. For alignment, check that the language is one [alignment supports](alignment.md).
 
 ## Language required
 
@@ -56,7 +56,7 @@ Alignment and transcription are language-specific. If a job fails or the output 
 
 **Cause.** The voice was withdrawn or became unavailable after the project was created.
 
-**Fix.** Choose a different voice and start a new synthesis. Call `GET /api/v1/synthesis/info` for the voices available now (see [Voice catalogue endpoint](synthesis.md#voice-catalogue-endpoint)). If you need this particular voice, contact support.
+**Fix.** Choose a different voice and start a new synthesis. Call `GET /v1/synthesis/info` for the voices available now (see [Voice catalogue endpoint](synthesis.md#voice-catalogue-endpoint)). If you need this particular voice, contact support.
 
 ## Low balance
 

@@ -4,7 +4,7 @@ slug: synthesis
 category: Services
 order: 10
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Turn text into studio-quality speech with VocaSync — voices, quality tiers, output formats, your pronunciation library, and chunking.
 keywords: [text to speech, TTS, speech synthesis, voices, pronunciation library]
 search:
@@ -24,7 +24,7 @@ search:
       description: Tune how long text is split before synthesis (API only).
       keywords: [chunking, chunk, split, headings]
     - heading: Voice catalogue endpoint
-      description: Read voices, languages, tiers and limits from GET /api/v1/synthesis/info.
+      description: Read voices, languages, tiers and limits from GET /v1/synthesis/info.
       keywords: [catalogue, voices endpoint, info, api, curl, fetch]
     - heading: Migrating from the legacy voice names
       description: Old voice names map to new voices until {{date.old_voice_names_end}}.
@@ -85,7 +85,7 @@ Need word-level timings for the audio you generate? The [Dub-Prep workflow](dub-
 
 ## Voice catalogue endpoint
 
-Don’t hard-code voices or languages. Call `GET /api/v1/synthesis/info` to read the live catalogue. It needs no authentication, and responses are cached for a few minutes. Browse the same data on the [voices page](https://vocasync.io/voices).
+Don’t hard-code voices or languages. Call `GET /v1/synthesis/info` to read the live catalogue. It needs no authentication, and responses are cached for a few minutes. Browse the same data on the [voices page](https://vocasync.io/voices).
 
 - `voices` — each voice has an `id`, `displayName`, `description`, `tags`, `previews` (a sample URL per language) and the `languages` it speaks. Voices that are temporarily unavailable are left out.
 - `defaultVoice` — the voice used when a request doesn’t name one.

@@ -4,7 +4,7 @@ slug: billing
 category: Account & billing
 order: 20
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: "VocaSync pay-as-you-go billing: balance top-ups, the rolling free allowance, how Studio and the API charge, refunds, usage tracking and volume pricing."
 keywords: [billing, balance, pay as you go, free tier, top up, Studio charges]
 search:
@@ -50,6 +50,8 @@ The allowance applies in Studio as it does over the API. Free Standard character
 A standalone service started through the API (a synthesis, alignment, transcription or translation) is charged when it completes successfully. If it fails, you’re not charged.
 
 A workflow bundle is charged upfront when it starts, at its bundle rate. If a stage fails, the bundle stops: the stages that finished are charged at their standalone rates, and the rest of what you paid goes back to your balance. A bundle still running {{billing.bundle_expiry_days}} days after it started is refunded the same way. A bundle isn’t expired while it waits for you to review its transcript.
+
+Top-ups and unused balance aren’t refunded, with one exception: if you want to delete your account, you can ask us to refund your balance before you delete it. See [Deleting your account](account.md#deleting-your-account).
 
 > [!TIP]
 > **Failures cost nothing**

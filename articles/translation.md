@@ -4,7 +4,7 @@ slug: translation
 category: Services
 order: 40
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Translate timed subtitle artefacts into {{count.translation_target_languages}} languages with the timeline preserved exactly, plus register, speaker gender and reading-speed handling. VocaSync translation guide.
 keywords: [translation, subtitle translation, register, speaker gender, reading speed, CPS]
 search:
@@ -43,7 +43,7 @@ So VocaSync never translates cues one at a time. Your transcript goes to the mod
 
 You can translate **into** any of {{count.translation_target_languages}} languages — the same set the rest of VocaSync speaks.
 
-The language you translate **from** is a smaller set:{{count.translation_source_languages}} languages. That is not an arbitrary limit. A timed artefact has to be produced by [alignment](alignment.md) in the first place, so a source language has to be one alignment supports. A target needs nothing but text.
+The language you translate **from** is a smaller set: {{count.translation_source_languages}} languages, the ones [alignment](alignment.md) supports. The same goes for subtitles you import.
 
 ## Reading speed
 
