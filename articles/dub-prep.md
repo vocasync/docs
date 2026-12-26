@@ -4,7 +4,7 @@ slug: dub-prep
 category: API workflows
 order: 40
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Synthesis → alignment in one VocaSync bundle — generate narration and get word-level timings for dubbing, with upfront pricing.
 keywords: [dub-prep, dubbing, synthesis alignment, narration timings]
 navTitle: Dub-Prep
@@ -44,7 +44,7 @@ The bundle is priced per minute in two tiers:
 > [!NOTE]
 > **Estimated from your text**
 >
-> Because you provide text rather than existing audio, the duration is estimated from character count to price the bundle upfront. Any stage that fails is refunded.
+> Because you provide text rather than existing audio, the duration is estimated from character count to price the bundle upfront. If a stage fails, the bundle stops: the stages that finished are charged at their standalone rates, and the rest goes back to your balance.
 
 ## Voice & language
 

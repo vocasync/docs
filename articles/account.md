@@ -4,7 +4,7 @@ slug: account
 category: Account & billing
 order: 30
 audience: public
-updated: 2026-12-24
+updated: 2026-12-26
 description: Manage VocaSync security (passkeys, sessions), notification preferences, and support tickets.
 keywords: [account, security, passkeys, notifications, support]
 search:
@@ -56,7 +56,7 @@ You can also reach us directly at [support@vocasync.io](mailto:support@vocasync.
 You can delete your account yourself. Go to **Settings** and open **Account**, then use the Delete account card at the bottom.
 
 - **7 days to change your mind.** Your account closes straight away, and your API keys stop working. Deletion starts after 7 days. To cancel, sign in and choose Cancel deletion before then.
-- **Unfinished work.** Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn't restart them. Money reserved for unfinished workflows goes back to your balance when you ask, and is given up with it: to get it back, ask us for a refund before you delete.
+- **Unfinished work.** Your unfinished workflows (those waiting for your review too) and jobs are stopped, their projects marked failed, and your queued Studio takes are cancelled. Cancelling the deletion doesn't restart them. Money reserved for unfinished workflows goes back to your balance when you ask to delete, so it’s part of the balance you give up. To keep it, ask us for a refund before you ask to delete.
 - **Your balance.** If you have a balance, you choose first. Ask us for a refund, and delete once it is zero. Or tick the box to give the balance up and carry on.
 - **What is deleted.** Your projects and Studio documents, files and outputs, API keys, pronunciation libraries, support tickets, settings, and your sign-in and Stripe records.
 - **What is kept.** One billing summary with no name or email, for 6 years from the end of the financial year. Stripe’s payment records. Email delivery logs for up to 400 days, and suppression entries so we do not email an address that has opted out.

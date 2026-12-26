@@ -4,7 +4,7 @@ slug: api-keys
 category: Developers
 order: 10
 audience: public
-updated: 2026-06-21
+updated: 2026-12-26
 description: Create VocaSync API keys, authenticate requests, and drive every service from your own code. Key creation, rotation, and expiry.
 keywords: [API key, authentication, REST API, idempotency, voca_]
 search:
@@ -23,7 +23,7 @@ Drive every VocaSync service from your own code with a REST API and signed keys.
 
 ## Creating an API key
 
-Create and manage keys from **Settings → API keys**. Each key carries a name and a visible prefix (`voca_` followed by the first characters) so you can tell keys apart at a glance.
+Create and manage keys from **Settings**, **API Keys**. Each key carries a name and a visible prefix (`voca_` followed by the first characters) so you can tell keys apart at a glance.
 
 > [!WARNING]
 > **Shown once**

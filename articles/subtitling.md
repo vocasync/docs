@@ -4,7 +4,7 @@ slug: subtitling
 category: API workflows
 order: 10
 audience: public
-updated: 2026-12-22
+updated: 2026-12-26
 description: Transcription → alignment → translation in one VocaSync bundle, with optional transcript review, upfront pricing, and refund-on-failure.
 keywords: [subtitling, subtitle workflow, transcription alignment translation, captions]
 navTitle: Subtitling
@@ -60,7 +60,7 @@ The bundle is priced upfront per minute of audio, at one rate covering all three
 > [!TIP]
 > **Refund-on-failure protection**
 >
-> You’re charged upfront on the estimated duration, but any stage that fails is refunded. Bundles also auto-expire after {{billing.bundle_expiry_days}} days with an automatic refund if not completed. A bundle waiting for your review isn’t expired while it waits.
+> You’re charged upfront on the estimated duration. If a stage fails, the bundle stops: the stages that finished are charged at their standalone rates, and the rest goes back to your balance. A bundle still running {{billing.bundle_expiry_days}} days after it started is refunded the same way. A bundle waiting for your review isn’t expired while it waits.
 
 See [pricing](https://vocasync.io/pricing) for current per-minute rates, and the [workflows overview](https://vocasync.io/workflows) for how bundles compare.
 
@@ -78,4 +78,4 @@ Don’t need every stage? Two lighter bundles cover the common cases:
 
 ## Via the API
 
-Start a subtitling workflow with `POST /v1/workflows/subtitling` and an [API key](api-keys.md) and presigned uploads. Track progress with [webhooks](webhooks.md). See the [API reference](https://vocasync.io/api-reference) for the workflow endpoints.
+Start a subtitling workflow with `POST /v1/workflows/subtitling`, using an [API key](api-keys.md) and presigned uploads. Track progress with [webhooks](webhooks.md). See the [API reference](https://vocasync.io/api-reference) for the workflow endpoints.
